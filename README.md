@@ -6,6 +6,8 @@ through the Morningstar editor. Each footswitch press puts the whole board
 (loop switcher, IR loader, octave pedal, delay/reverb) into a known state in
 one press.
 
+![The pedalboard](docs/board.jpg)
+
 Built for one specific pedalboard (Bass VI and Strat, playing bass and
 baritone parts), but the approach of generating MC6 banks from a declarative
 config instead of clicking through the editor works for any rig.
