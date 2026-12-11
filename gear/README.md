@@ -16,7 +16,7 @@ which slot.
 |---|---|---|---|
 | Morningstar MC6 Pro | All Banks JSON (+ global settings, TBD) | banks in `backups/` | `mc6/` |
 | Fractal VP4 | Fractal-Bot: System + Presets `.syx` | 2026-12-11, fw 4.04 | `vp4/` |
-| Hotone Freqlux | Neon Collector export (TBD) / screenshots | pending | `freqlux/` |
+| Hotone Freqlux | Neon Collector `.PSfx` export, all 200 presets | 2026-12-11 | `freqlux/` |
 | Friedman IR-D | Editor screenshots + IR files + panel photo | pending | `ir-d/` |
 | Morningstar ML5 | settings in text (MIDI ch 1) | pending | `ml5/` |
 | Oscillator Devices MIDI ABY | settings in text (MIDI ch 5) | pending | `aby/` |
