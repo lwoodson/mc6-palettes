@@ -124,7 +124,8 @@ CC 25 boost 127/0. CC 26 loop bypass, 27 IR bypass, 28 IR select. 128 presets by
   197 Trem / 196 Shimmer exist but are no longer used (chorus/trem dropped).
 - No MIDI clock and no tap CC (firmware 1.0.9). Delay engine unused for that reason.
 
-**VP4 (ch 3).** No CCs out of the box; assigned in Setup → MIDI/Remote (saved
+**VP4 (ch 3).** Firmware 4.04 (updated from 1.01 on 2026-12-11; backups in
+gear/vp4/). No CCs out of the box; assigned in Setup → MIDI/Remote (saved
 automatically): FX1–4 Bypass CC 21–24 (127 on / 0 off), FX1–4 Channel CC 31–34
 (0–3 = A–D), Tempo Tap CC 30. Receive PC on, Send PC off, Thru off. Everything else
 unassigned on purpose. PC 0 = Bank A preset 1; assumed banks of 4 (PC = 4×bank + preset−1),
@@ -254,3 +255,10 @@ blue/white, reverb/Plex blue violet/white.
   get specifics (which block, which transition, wrong state vs wrong channel).
 - Watch for Freqlux MIDI lock-ups.
 - DVP-4 expression pedal is not integrated.
+- Per-device backups in `gear/` (see gear/README.md): VP4 first, then Freqlux,
+  IR-D, MC6 globals, knob pedals (photo + clock positions). No purchased IRs as
+  of 2026-12-11, so IR files can be committed; any future purchased IR stays
+  out of this public repo. Strip GPS from photos (`magick ... -strip`).
+- BeatBuddy 2 (also on the board) is off the MC6 MIDI network: metronome,
+  stock content. Future: a BB2-synced looper (likely Boss RC-5) on its own
+  BB2 → looper MIDI link.
