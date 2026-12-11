@@ -1,0 +1,16 @@
+# MC6 Pro colour palette indices, as stored in backup files.
+# These are NOT positions in the editor's colour-picker grid.
+# Add a name here once Lance confirms what a value looks like on the MC6.
+# See docs/color_map.md for unconfirmed values seen in backups.
+
+[colors]
+black = 0
+lime = 1
+blue = 2
+white = 7
+orange = 8
+olive_drab = 12
+aqua = 29
+blue_violet = 44
+firebrick = 57
+orange_old = 118   # earlier orange pick; LEAD uses firebrick now

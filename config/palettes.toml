@@ -1,0 +1,61 @@
+# PALETTES: one MC6 bank each, up to 6 SOUNDS, for one INSTRUMENT.
+#
+# number    1-8; bank = instrument.palette_banks + number - 1; picker slot A-F = number
+# vp4_pc    VP4 preset loaded on entering the palette (0-based; banks of 4:
+#           Bass VI = 0-3, Guitar = 4-7, Doubled = 8-11, Pseudo Bass = 12-15)
+#
+# Each SOUND is a complete state. Anything not listed is turned OFF.
+#   loops   ML5 loop names from rig.toml [loops]
+#   fx      VP4 block number -> channel letter, e.g. { 1 = "A", 4 = "C" }
+#   boost   IR-D boost on (default false)
+#   bg/text colour names from colors.toml (shown when the SOUND is active)
+# SOUNDS fill switches D, E, F, A, B, C in that order. C also holds PALETTES
+# (long press), so the C SOUND fires on release.
+
+[[palette]]
+instrument = "bass_vi"
+number = 1
+vp4_pc = 0
+
+  [[palette.sound]]
+  name = "BASS"
+  loops = []
+  fx = { 1 = "A", 4 = "A" }
+  bg = "blue_violet"
+  text = "white"
+
+  [[palette.sound]]
+  name = "GRUNT"
+  loops = ["multidrive"]
+  fx = { 1 = "A", 4 = "A" }
+  bg = "orange"
+  text = "white"
+
+  [[palette.sound]]
+  name = "LEAD"
+  loops = ["multidrive"]
+  fx = { 1 = "A", 3 = "A", 4 = "A" }
+  boost = true
+  bg = "firebrick"
+  text = "white"
+
+  [[palette.sound]]
+  name = "GREASE"
+  loops = []
+  fx = { 1 = "A", 2 = "A", 4 = "A" }
+  bg = "olive_drab"
+  text = "white"
+
+  [[palette.sound]]
+  name = "AMBIENCE"
+  loops = []
+  fx = { 1 = "A", 3 = "B", 4 = "A" }
+  bg = "aqua"
+  text = "black"
+
+  [[palette.sound]]
+  name = "PAD"
+  loops = ["attack_decay", "phase90"]
+  fx = { 1 = "A", 4 = "C" }
+  bg = "blue"
+  text = "white"

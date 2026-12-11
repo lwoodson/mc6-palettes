@@ -1,0 +1,82 @@
+# Rig definition: MIDI channels, ML5 loops, VP4 CCs, INSTRUMENTS, bank map.
+# Bank numbers here are the 1-based numbers shown on the MC6 and in the editor.
+
+[channels]
+ml5 = 1
+ird = 2
+vp4 = 3
+freqlux = 4
+aby = 5
+
+# ML5 loop name -> CC number (value 127 = on, 0 = off). CC 0 = all loops.
+[loops]
+fuzz = 1          # KO Amps No 32 (guitar dirt)
+multidrive = 2    # Empress Multidrive (bass dirt)
+attack_decay = 3  # EHX Attack Decay (swells/pads)
+unused_d = 4      # loop D is empty
+phase90 = 5       # MXR Phase 90 (block logo); also the PHASER aux switch
+
+[vp4]
+bypass_cc = [21, 22, 23, 24]    # FX1-FX4 bypass: 127 = on, 0 = off
+channel_cc = [31, 32, 33, 34]   # FX1-FX4 channel: 0-3 = A-D
+tap_cc = 30
+# Delays (ms) used when a SOUND changes VP4 state. The VP4 (fed through the
+# Freqlux MIDI Thru) drops CCs that arrive in a burst.
+after_channels_ms = 20
+between_bypass_ms = 10
+after_pc_ms = 50
+
+[ird]
+channel_cc = 24   # 0 = channel 1 (guitar voice), 127 = channel 2 (bass voice)
+boost_cc = 25     # 127 = on, 0 = off
+
+[aby]
+select_cc = 20    # 1 = A only, 2 = B only (0 = disconnected, 3 = A+B)
+
+[freqlux]
+mode_cc = 79      # 127 = Control mode. REQUIRED before CC 75 works.
+bank_cc = 14      # 0 = presets 001-100, 64 = presets 101-200
+active_cc = 75    # INVERTED: 0 = on, 127 = off
+after_pc_ms = 40  # CC 75 sent sooner than ~40 ms after a PC is dropped
+# Freqlux presets: 200 Bass = PC 99, 199 GuitBass/Depth = PC 98 (both bank 64)
+presets = { bass = 99, doubled = 98 }
+
+# INSTRUMENTS. aby: 1 = input A (Bass VI), 2 = input B (Strat).
+# ird: 0 = IR-D channel 1 (guitar), 127 = channel 2 (bass).
+# freqlux: "off", "bass" (preset 200, 100% -1 oct) or "doubled" (preset 199, 50/50).
+# palette_banks: first bank of this INSTRUMENT's 8-bank block.
+[instruments.bass_vi]
+name = "Bass VI"
+short = "Bass VI"
+picker_bank = 1
+palette_banks = 10
+aby = 1
+ird = 127
+freqlux = "off"
+
+[instruments.pseudo_bass]
+name = "Pseudo Bass"
+short = "Pseudo"
+picker_bank = 2
+palette_banks = 20
+aby = 2
+ird = 127
+freqlux = "bass"
+
+[instruments.doubled]
+name = "Doubled"
+short = "Doubled"
+picker_bank = 3
+palette_banks = 30
+aby = 2
+ird = 0
+freqlux = "doubled"
+
+[instruments.guitar]
+name = "Guitar"
+short = "Guitar"
+picker_bank = 4
+palette_banks = 40
+aby = 2
+ird = 0
+freqlux = "off"
