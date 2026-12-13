@@ -31,6 +31,8 @@ Colour values as stored in MC6 Pro backup files: preset `backgroundColor` / `nam
 
 ## SOUND colours
 
+Bass VI - Palette 1:
+
 | SOUND | Background | Text |
 |---|---|---|
 | BASS | Blue violet (44) | White (7) |
@@ -40,3 +42,14 @@ Colour values as stored in MC6 Pro backup files: preset `backgroundColor` / `nam
 | AMBIENCE | Aqua (29) | Black (0) |
 | PAD | Blue (2) | White (7) |
 | Any SOUND, off | Black (0) | White (7) |
+
+Doubled - Palette 1 (approved by Lance 2026-12-13):
+
+| SOUND | Background | Text |
+|---|---|---|
+| SNAP | Aqua (29) | Black (0) |
+| JET SNAP | Lime (1) | Black (0) |
+| GREASE FIRE | Olive drab (12) | White (7) |
+| EDGE | Blue (2) | White (7) |
+| LEAD | Firebrick (57) | White (7) |
+| CATHEDRAL | Blue violet (44) | White (7) |

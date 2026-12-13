@@ -22,6 +22,7 @@ SOUND_SLOTS = ['D', 'E', 'F', 'A', 'B', 'C']      # order SOUNDS are placed in
 PICKER_SLOTS = ['A', 'B', 'C', 'D', 'E', 'F']     # palette 1-6 in a picker bank
 PALETTES_PER_INSTRUMENT = 8
 ENTER_PRESET = 'M'                                # hidden helper, page 3
+ENTRY_SLOT = 'D'                                  # base SOUND, fired on entering a palette
 
 # Action codes (msg "a") and message types (msg "t"); see docs/encoding.md
 NONE, PRESS, RELEASE, LONG, DOUBLE_TAP = 0, 1, 2, 3, 5
@@ -97,21 +98,24 @@ class Builder:
 
     def aux(self, bank1):
         """Aux switches G-L (L-Aux 1-6), identical in every managed bank."""
-        ins = self.instruments
-        hold = lambda key: self.JUMP(ins[key]['picker_bank'], LONG)
+        ins, holds = self.instruments, self.rig['aux_holds']
+        for k in holds.values():
+            if k and k not in ins: sys.exit(f"aux_holds: unknown instrument '{k}'")
+        hold = lambda letter: [self.JUMP(ins[holds[letter]]['picker_bank'], LONG)] if holds.get(letter) else []
         boost = self.rig['ird']['boost_cc']
-        return [
+        out = [
             self.preset(bank1, 'G', 'TAP', [self.CC(self.rig['vp4']['tap_cc'], 127, 'vp4')]),
             self.preset(bank1, 'H', 'Phaser', [self.CC(self.rig['loops']['phase90'], 127, 'ml5', PRESS, TG_POS1),
                                                self.CC(self.rig['loops']['phase90'], 0, 'ml5', PRESS, TG_POS2)],
                         toToggle=True, toggleName='Phaser ON', toggleBackgroundColor=39, nameToggleColor=7),
-            self.preset(bank1, 'I', ins['bass_vi']['short'], [hold('bass_vi')]),
-            self.preset(bank1, 'J', ins['pseudo_bass']['short'], [hold('pseudo_bass')]),
-            self.preset(bank1, 'K', ins['doubled']['short'], [hold('doubled')]),
-            self.preset(bank1, 'L', 'Boost', [self.CC(boost, 127, 'ird', RELEASE, TG_POS1),
-                                              self.CC(boost, 0, 'ird', RELEASE, TG_POS2), hold('guitar')],
-                        toToggle=True, toggleName='Boost ON', toggleBackgroundColor=54, nameToggleColor=0),
         ]
+        for letter in 'IJK':   # hold-only switches, labelled with their INSTRUMENT
+            if holds.get(letter):
+                out.append(self.preset(bank1, letter, ins[holds[letter]]['short'], hold(letter)))
+        out.append(self.preset(bank1, 'L', 'Boost', [self.CC(boost, 127, 'ird', RELEASE, TG_POS1),
+                                                     self.CC(boost, 0, 'ird', RELEASE, TG_POS2)] + hold('L'),
+                               toToggle=True, toggleName='Boost ON', toggleBackgroundColor=54, nameToggleColor=0))
+        return out
 
     # ---- message lists ----
     def freqlux_msgs(self, mode):
@@ -121,7 +125,7 @@ class Builder:
         return [self.CC(f['mode_cc'], 127, 'freqlux'), self.CC(f['bank_cc'], 64, 'freqlux'),
                 self.PC(f['presets'][mode], 'freqlux'), self.DELAY(f['after_pc_ms']), self.CC(f['active_cc'], 0, 'freqlux')]
 
-    def sound_msgs(self, snd, slot, used, a):
+    def sound_msgs(self, ins, snd, slot, used, a):
         v, loops_cfg = self.rig['vp4'], self.rig['loops']
         fx = {int(k): 'ABCD'.index(ch.upper()) for k, ch in snd.get('fx', {}).items()}
         loops = set()
@@ -135,10 +139,19 @@ class Builder:
         for i in (1, 2, 3, 4):
             if i > 1: m.append(self.DELAY(v['between_bypass_ms'], a))
             m.append(self.CC(v['bypass_cc'][i - 1], 127 if i in fx else 0, 'vp4', a))
-        # 4) every ML5 loop explicitly, 5) IR-D boost
+        # 4) every ML5 loop explicitly
         m += [self.CC(n, 127 if n in loops else 0, 'ml5', a) for n in sorted(loops_cfg.values())]
+        # 5) Freqlux on/off, only for INSTRUMENTS that use it (its preset was loaded on entry).
+        #    Re-assert Control mode first: CC 75 is ignored in Preset mode.
+        f = self.rig['freqlux']
+        if ins['freqlux'] != 'off':
+            m += [self.CC(f['mode_cc'], 127, 'freqlux', a),
+                  self.CC(f['active_cc'], 0 if snd.get('freqlux', True) else 127, 'freqlux', a)]
+        elif 'freqlux' in snd:
+            sys.exit(f"SOUND {snd['name']}: freqlux set, but INSTRUMENT {ins['name']} has the Freqlux off")
+        # 6) IR-D boost
         m.append(self.CC(self.rig['ird']['boost_cc'], 127 if boost else 0, 'ird', a))
-        # 6) displays. The MC6 flips the pressed preset's toggle AFTER its messages run,
+        # 7) displays. The MC6 flips the pressed preset's toggle AFTER its messages run,
         # so dis-engage ALL sound slots (self included); the flip then lights only this one.
         phaser = loops_cfg['phase90'] in loops
         others = [s for s in used if s != slot]
@@ -154,15 +167,24 @@ class Builder:
         for ins in self.instruments.values():
             out.add(ins['picker_bank'])
             out.update(range(ins['palette_banks'], ins['palette_banks'] + PALETTES_PER_INSTRUMENT))
+        out.add(self.rig['instrument_picker']['bank'])
         return out
 
     def build(self):
-        for bank1 in sorted(self.managed_banks()):
+        for bank1 in sorted(self.managed_banks() | set(self.rig.get('retired', {}).get('banks', []))):
             self.B[bank1 - 1] = self.new_bank(bank1)
         for key, ins in self.instruments.items():
             b = self.new_bank(ins['picker_bank'], f"{ins['short']} Palettes")
             for p in self.aux(ins['picker_bank']): self.put(b, p)
             self.B[ins['picker_bank'] - 1] = b
+        ip = self.rig['instrument_picker']
+        b = self.new_bank(ip['bank'], ip['name'])
+        for p in self.aux(ip['bank']): self.put(b, p)
+        for letter, key in ip['slots'].items():
+            if key not in self.instruments: sys.exit(f"instrument_picker: unknown instrument '{key}'")
+            ins = self.instruments[key]
+            self.put(b, self.preset(ip['bank'], letter, ins['short'], [self.JUMP(ins['picker_bank'], RELEASE)]))
+        self.B[ip['bank'] - 1] = b
         seen = set()
         for pal in self.palettes:
             key = pal['instrument']
@@ -178,9 +200,10 @@ class Builder:
             for p in self.aux(bank1): self.put(b, p)
             used = SOUND_SLOTS[:len(sounds)]
             hold = self.JUMP(ins['picker_bank'], LONG)
+            entry = ENTRY_SLOT   # always used: SOUND 1 is placed on D
             for slot, snd in zip(used, sounds):
                 a = RELEASE if slot == 'C' else PRESS
-                msgs = self.sound_msgs(snd, slot, used, a)
+                msgs = self.sound_msgs(ins, snd, slot, used, a)
                 if slot == 'C': msgs.append(hold)
                 self.put(b, self.preset(bank1, slot, snd['name'], msgs, toToggle=True, toggleName=snd['name'],
                                         toggleBackgroundColor=self.color(snd['bg']), nameToggleColor=self.color(snd['text'])))
@@ -192,7 +215,11 @@ class Builder:
                       self.CC(r['ird']['boost_cc'], 0, 'ird'),
                       self.SET_TOGGLE(['L'], False)]
                      + self.freqlux_msgs(ins['freqlux'])
-                     + [self.PC(pal['vp4_pc'], 'vp4'), self.DELAY(r['vp4']['after_pc_ms']), self.ENGAGE(used[0])])
+                     + [self.PC(pal['vp4_pc'], 'vp4'), self.DELAY(r['vp4']['after_pc_ms']), self.ENGAGE(entry),
+                        # Engaging a preset by message runs its messages (which dis-engage every
+                        # SOUND toggle) but does not flip its toggle the way a real press does,
+                        # so light the entry SOUND explicitly afterwards.
+                        self.SET_TOGGLE([entry], True)])
             self.put(b, self.preset(bank1, ENTER_PRESET, 'ENTER', enter))
             # bank message: On Enter Bank -> Engage Preset M  ([bank index, preset, 1])
             b['bankMsgArray'] = self.fill([msg(T_SET_TOGGLE, PRESS, 1, [bank1 - 1, P[ENTER_PRESET], 1])])

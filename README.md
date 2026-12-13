@@ -41,8 +41,7 @@ MIDI:  MC6 5-pin → ML5 → ABY → IR-D
 Three levels:
 
 - **INSTRUMENT**: the source plus any core effect that changes what it is:
-  Bass VI, Pseudo Bass (Strat + Freqlux 100% −1 oct), Doubled (Strat + Freqlux
-  50% −1 oct), Guitar. Chosen between songs.
+  Bass VI, Doubled (Strat + Freqlux 50% −1 oct), Guitar. Chosen between songs.
 - **PALETTE**: one MC6 bank holding up to 6 SOUNDS for an INSTRUMENT.
 - **SOUND**: one switch, one complete rig state (loops, VP4 blocks and
   channels, boost). Changed mid-song, so it fires instantly on press.
@@ -50,21 +49,23 @@ Three levels:
 ```
  L-Aux 1 TAP      MC6 D SOUND 1   MC6 E SOUND 2   MC6 F SOUND 3
  L-Aux 2 PHASER   MC6 A SOUND 4   MC6 B SOUND 5   MC6 C SOUND 6 / hold: palettes
- L-Aux 3 hold:    L-Aux 4 hold:   L-Aux 5 hold:   L-Aux 6 BOOST / hold:
-         Bass VI          Pseudo          Doubled          Guitar
+ L-Aux 3 hold:    L-Aux 4 hold:   L-Aux 5 —       L-Aux 6 BOOST / hold:
+         Bass VI          Doubled                          Guitar
 ```
 
-- Holding L-Aux 3–6 opens that INSTRUMENT's picker bank. Choosing a palette
+- Holding L-Aux 3, 4 or 6 opens that INSTRUMENT's picker bank. Choosing a palette
   there switches the ABY, IR-D channel, Freqlux preset and VP4 preset, then
-  lands on SOUND 1.
+  lands on the SOUND on switch A.
 - Every SOUND sends the *complete* state (each loop and VP4 block is set on
   or off explicitly), so the result never depends on what came before.
   The active SOUND lights in its colour like a radio button.
 - PHASER and BOOST can be toggled on top of any SOUND; the next SOUND resets
   them.
 
-Bank map: 1–4 pickers, 10–17 / 20–27 / 30–37 / 40–47 palettes for each
-INSTRUMENT. The build rewrites only those banks; all others are copied from
+Bank map: bank 1 is the INSTRUMENT picker the board powers up on (D = Bass VI,
+E = Doubled); palette pickers in banks 2 (Bass VI), 3 (Doubled), 4 (Guitar);
+palettes in 10–17, 30–37, 40–47. Banks 20–27 belonged to a retired INSTRUMENT
+and are kept blank. The build rewrites only those banks; all others are copied from
 the base backup unchanged.
 
 ## Usage

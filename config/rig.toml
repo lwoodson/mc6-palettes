@@ -38,30 +38,22 @@ mode_cc = 79      # 127 = Control mode. REQUIRED before CC 75 works.
 bank_cc = 14      # 0 = presets 001-100, 64 = presets 101-200
 active_cc = 75    # INVERTED: 0 = on, 127 = off
 after_pc_ms = 40  # CC 75 sent sooner than ~40 ms after a PC is dropped
-# Freqlux presets: 200 Bass = PC 99, 199 GuitBass/Depth = PC 98 (both bank 64)
-presets = { bass = 99, doubled = 98 }
+# Freqlux presets: 199 Depth = PC 98 (bank 64). 200 Bass = PC 99 is unused.
+presets = { doubled = 98 }
 
 # INSTRUMENTS. aby: 1 = input A (Bass VI), 2 = input B (Strat).
 # ird: 0 = IR-D channel 1 (guitar), 127 = channel 2 (bass).
-# freqlux: "off", "bass" (preset 200, 100% -1 oct) or "doubled" (preset 199, 50/50).
+# freqlux: "off" or "doubled" (preset 199, 50% -1 oct). Preset 200 "bass" is unused
+#          since Pseudo Bass was retired (2026-12-13).
 # palette_banks: first bank of this INSTRUMENT's 8-bank block.
 [instruments.bass_vi]
 name = "Bass VI"
 short = "Bass VI"
-picker_bank = 1
+picker_bank = 2
 palette_banks = 10
 aby = 1
 ird = 127
 freqlux = "off"
-
-[instruments.pseudo_bass]
-name = "Pseudo Bass"
-short = "Pseudo"
-picker_bank = 2
-palette_banks = 20
-aby = 2
-ird = 127
-freqlux = "bass"
 
 [instruments.doubled]
 name = "Doubled"
@@ -80,3 +72,24 @@ palette_banks = 40
 aby = 2
 ird = 0
 freqlux = "off"
+
+# L-Aux 3-6 (presets I-L) long press -> that INSTRUMENT's picker. "" = no hold.
+# Tap actions: I-K none (labelled with the INSTRUMENT), L = BOOST.
+[aux_holds]
+I = "bass_vi"
+J = "doubled"
+K = ""
+L = "guitar"
+
+# Banks of retired INSTRUMENTS. The build blanks them so stale pickers and
+# palettes don't linger on the device. Pseudo Bass retired 2026-12-13 (its
+# picker bank 2 is now the Bass VI picker).
+[retired]
+banks = [20, 21, 22, 23, 24, 25, 26, 27]
+
+# Bank 1 = power-up bank: pick the INSTRUMENT for the first tune. Each switch
+# jumps (on release) to that INSTRUMENT's palette picker; sends nothing else.
+[instrument_picker]
+bank = 1
+name = "Instruments"
+slots = { D = "bass_vi", E = "doubled" }   # F = "guitar" later, if it stays

@@ -13,11 +13,22 @@ Squier Bass VI or a Fender Strat.
    and drops it in `backups/` (filename `YYYY-MM-DD_HHMM_device_all_banks.json`).
    **Never edit files in `backups/`.** They are the device's ground truth.
 2. Edit `config/palettes.toml` (and `rig.toml` / `colors.toml` as needed).
-3. Build from the newest backup:
-   `python3 tools/mc6build.py backups/<newest>.json builds/<date>_<label>.json`
-4. Check it: `python3 tools/check.py builds/<file>.json backups/<newest>.json`
+3. Build from the **current device state** (below):
+   `python3 tools/mc6build.py <base>.json builds/<date>_<label>.json`
+   `config/` is the source of truth for managed banks; the base only supplies
+   global settings and the unmanaged banks, so building on a restored build is
+   equivalent to building on a backup of the same device.
+4. Check it: `python3 tools/check.py builds/<file>.json <base>.json`
    (checksum, array sizes, numbering, and which banks changed).
 5. Lance restores it (Controller Backup → Restore your controller presets) and tests.
+   Once he confirms it is on the device, update "Current device state".
+
+### Current device state
+
+Base for the next build: **`builds/2026-12-13_instrument-picker.json`** (restored
+and confirmed working by Lance, 2026-12-13). If Lance exports a backup newer than this, that backup becomes the
+base instead (diff it first per step 6). Ask before building if it is unclear
+whether the file named here is what is actually on the device.
 6. **If Lance changed anything on the device by hand (colours, names, messages),
    diff his new backup against the last build and fold the changes into `config/`
    before the next build.** Otherwise the next build silently reverts his edits.
@@ -28,8 +39,9 @@ Python 3.11+ standard library only (`tomllib`). No dependencies.
 ## Vocabulary (Lance's terms; use them)
 
 - **INSTRUMENT**: the source instrument plus any core effect that changes what it
-  is: Bass VI, Pseudo Bass (Strat + Freqlux 100% −1 oct), Doubled (Strat + Freqlux
-  50% −1 oct), Guitar (Strat). Chosen between songs.
+  is: Bass VI, Doubled (Strat + Freqlux 50% −1 oct), Guitar (Strat; undecided
+  whether it stays). Chosen between songs. Pseudo Bass (Strat + Freqlux 100%
+  −1 oct) was retired 2026-12-13: for bass, use the Bass VI.
 - **PALETTE**: one MC6 bank offering 1–6 SOUNDS for one INSTRUMENT. Named
   "<Instrument> - Palette N". Palettes can span songs. 1–8 per INSTRUMENT.
 - **SOUND**: one switch = one complete rig state (loops + VP4 blocks/channels +
@@ -45,12 +57,12 @@ Strat ───┘
   → TC Electronic Polytune 3 mini (always on; acts as buffer)
   → Morningstar ML5 loop switcher
        A: KO Amps No 32 fuzz      (guitar dirt; cleans up with volume knob)
-       B: Empress Multidrive      (bass dirt: Bass VI and Pseudo Bass)
+       B: Empress Multidrive      (bass dirt: Bass VI)
        C: EHX Attack Decay        (swells/pads, all instruments)
        D: empty
        E: MXR Phase 90 block logo (common modulation)
   → Friedman IR-D  (ch 1 = guitar voice, ch 2 = bass voice)
-  → Hotone Freqlux (octave presets for Pseudo Bass/Doubled; otherwise off)
+  → Hotone Freqlux (octave preset for Doubled; otherwise off)
   → Fractal VP4    (compressor, filters, delays, Plex reverb/ambience)
 ```
 
@@ -120,7 +132,8 @@ CC 25 boost 127/0. CC 26 loop bypass, 27 IR bypass, 28 IR select. 128 presets by
 - Recall: CC 14 = 0 (001–100) or 64 (101–200), then PC = (N−1) within that hundred.
   CC 14 → PC needs no gap.
 - **CC 75 sent within ~10 ms of a PC is dropped.** Keep ≥ 40 ms after the PC.
-- Presets: 200 Bass = PC 99, 199 Doubled/GuitBass = PC 98 (bank 64). 198 Chorus /
+- Presets: 199 Depth (Doubled) = PC 98 (bank 64). 200 Bass = PC 99 was for the
+  retired Pseudo Bass; unused. 198 Chorus /
   197 Trem / 196 Shimmer exist but are no longer used (chorus/trem dropped).
 - No MIDI clock and no tap CC (firmware 1.0.9). Delay engine unused for that reason.
 
@@ -130,7 +143,8 @@ automatically): FX1–4 Bypass CC 21–24 (127 on / 0 off), FX1–4 Channel CC 3
 (0–3 = A–D), Tempo Tap CC 30. Receive PC on, Send PC off, Thru off. Everything else
 unassigned on purpose. PC 0 = Bank A preset 1; assumed banks of 4 (PC = 4×bank + preset−1),
 unverified beyond bank A.
-- VP4 banks: A = Bass VI, B = Guitar, C = Doubled, D = Pseudo Bass; 4 presets each.
+- VP4 banks: A = Bass VI, B = Doubled (Doubled Palette 1 = B1, PC 4); Guitar bank
+  not yet assigned. 4 presets each.
 - **Drops CCs that arrive in a burst**, especially a channel change immediately
   followed by a bypass. Builds send channel CCs, wait 20 ms, then bypass CCs 10 ms
   apart, and wait 50 ms after a PC.
@@ -140,17 +154,23 @@ channel). FX2 = Filter: A = envelope low-pass ("Env Filter"), B = Auto Wah.
 FX3 = Delay: A = stereo BBD ¼ tap ~3 repeats, B = worn tape (2 heads, 66.6% ratio,
 modulated), C = digital ⅛ single repeat. FX4 = Plex Delay as reverb/ambience:
 A = light room, B = medium plate, C = diffuse multi-tap (Sirocco-ish),
-D = big ambient wash with shimmer. Other VP4 presets: ask Lance for their FX1–4
-blocks and channels before building their palettes.
+D = big ambient wash with shimmer.
+
+**VP4 B1 (PC 4), Doubled.** FX1 = Parametric EQ (A, B, C). FX2 = Filter
+(A = auto wah). FX3: A = chorus, B = flanger, C = multi-tap delay. FX4: A = room
+verb, B = ⅛ delay single repeat, D = harmonic ambient wash.
+Other VP4 presets: ask Lance for their FX1–4 blocks and channels before
+building their palettes.
 
 ## Control design (current, "palette design")
 
 ### Bank map (1-based)
 | Banks | Contents |
 |---|---|
-| 1–4 | PALETTE pickers: Bass VI, Pseudo, Doubled, Guitar |
+| 1 | INSTRUMENT picker (power-up bank): D = Bass VI, E = Doubled |
+| 2, 3, 4 | PALETTE pickers: Bass VI, Doubled, Guitar |
 | 10–17 | Bass VI - Palette 1–8 |
-| 20–27 | Pseudo Bass palettes |
+| 20–27 | Retired (Pseudo Bass); the build blanks them |
 | 30–37 | Doubled palettes |
 | 40–47 | Guitar palettes |
 | 126–128 | Lance's test banks (never touch) |
@@ -163,14 +183,16 @@ changes); navigation is only via pickers. Power-up lands on bank 1.
 ```
  1 TAP          D SOUND 1   E SOUND 2   F SOUND 3
  2 PHASER       A SOUND 4   B SOUND 5   C SOUND 6 / hold: PALETTES
- 3 —/Bass VI    4 —/Pseudo  5 —/Doubled 6 BOOST / hold: Guitar
+ 3 —/Bass VI    4 —/Doubled 5 —         6 BOOST / hold: Guitar
 ```
 - SOUNDS 1–5 fire on **Press** (instant). The C SOUND fires on **Release** because C
   also has a long press (→ this INSTRUMENT's picker). Unused SOUND slots are empty;
   with fewer than 6 SOUNDS, C is just "Palettes" (long press).
 - Each SOUND sends the COMPLETE state: VP4 channels for blocks that are on →
   20 ms → all four VP4 bypasses (10 ms apart) → all five ML5 loops explicitly →
-  IR-D boost → toggle displays. Anything not in the SOUND is turned off.
+  Freqlux on/off (only for INSTRUMENTS that use it: CC 79 = 127, then CC 75) →
+  IR-D boost → toggle displays. Anything not in the SOUND is turned off; the
+  Freqlux defaults to on and a SOUND can set `freqlux = false`.
 - Active SOUND is highlighted in its colour (toggle Pos 2 colour). Re-pressing the
   active SOUND re-sends it and stays lit.
 - Aux 1 TAP: CC 30 to the VP4 on Press.
@@ -179,11 +201,16 @@ changes); navigation is only via pickers. Power-up lands on bank 1.
 - Aux 6 BOOST: toggles IR-D boost (on Release because of the hold). A SOUND with
   `boost = true` turns it on and engages the toggle; every other SOUND turns boost
   off. (Same "follows the SOUND" rule as the phaser.)
-- Aux 3–6 long press: jump to that INSTRUMENT's picker (Bass VI, Pseudo, Doubled,
-  Guitar). The current SOUND keeps playing while browsing.
+- Aux long press jumps to an INSTRUMENT's picker: 3 = Bass VI, 4 = Doubled,
+  6 = Guitar; 5 is unassigned (empty preset). Set in rig.toml `[aux_holds]`.
+  The current SOUND keeps playing while browsing.
 
 ### Pickers
-Picker switches A–F = Palette 1–6, labelled "Palette N", each a Bank Jump to the
+Bank 1, the INSTRUMENT picker, is where the MC6 powers up: D = Bass VI, E = Doubled
+(F = Guitar later, if it stays), each a Bank Jump (on Release) to that INSTRUMENT's
+palette picker. Set in rig.toml `[instrument_picker]`.
+
+Palette picker switches A–F = Palette 1–6, labelled "Palette N", each a Bank Jump to the
 palette bank. Entering a picker sends nothing. Palettes 7–8 are not supported yet
 (G–L are the aux switches, so a picker needs another page or a different scheme).
 
@@ -191,14 +218,20 @@ palette bank. Entering a picker sends nothing. Palettes 7–8 are not supported 
 Bank message On Enter Bank → Engage Preset M ("ENTER", hidden on page 3), which sends
 the INSTRUMENT state: ABY input, IR-D channel, boost off (+ toggle reset), Freqlux
 (off, or Control mode → bank 64 → PC → 40 ms → on), VP4 PC, 50 ms, then
-Engage Preset D (SOUND 1).
+Engage Preset D (SOUND 1, the palette's base SOUND; every palette, every
+INSTRUMENT) → Set Toggle Engage D. Engaging a preset by message runs its
+messages but does not flip its toggle the way a press does, so without the
+explicit Set Toggle the entry SOUND played but was not lit (seen 2026-12-13).
 
 ### Colours
 Each SOUND's active colour comes from `config/colors.toml`; off = black/white.
 Values are MC6 palette indices, not picker-grid positions; the only way to learn one
 is for Lance to pick it in the editor and export. Keep `docs/color_map.md` updated.
-Current SOUND colours: BASS blue violet/white, GRUNT orange/white, LEAD
-firebrick/white, GREASE olive drab/white, AMBIENCE aqua/black, PAD blue/white.
+Current SOUND colours: Bass VI P1: BASS blue violet/white, GRUNT orange/white,
+LEAD firebrick/white, GREASE olive drab/white, AMBIENCE aqua/black, PAD
+blue/white. Doubled P1 (approved 2026-12-13): SNAP
+aqua/black, JET SNAP lime/black, GREASE FIRE olive drab/white, EDGE blue/white,
+LEAD firebrick/white, CATHEDRAL blue violet/white.
 Earlier per-effect scheme (still valid if needed): filters lime/black, delays
 blue/white, reverb/Plex blue violet/white.
 
@@ -223,6 +256,9 @@ blue/white, reverb/Plex blue violet/white.
   MC6 display to page 2 (G–L). Then the six main switches fire G–L. Test with the
   editor disconnected; entering a bank returns to page 1.
 - Remember Toggle States = disabled; toggles reset when leaving a bank.
+- After a restore with the editor connected, the MC6 sits on bank 128 (the last
+  bank written), not bank 1. With Dual Switch Lock there is no way out by
+  switches: power-cycle the board (it boots to bank 1).
 - Message Scroll (used in the earlier per-effect design): only Release messages
   scroll; a Press-action Utility "Manage Preset Message Scroll → n" groups n
   messages per step; "Set Message Scroll Counter" can reset another preset's position.
@@ -245,8 +281,11 @@ blue/white, reverb/Plex blue violet/white.
 
 ## Open items
 
-- Palettes for Bass VI 2+, Pseudo Bass, Doubled and Guitar: need SOUND lists from
-  Lance, and the VP4 FX1–4 layout of each VP4 preset they use.
+- Palettes for Bass VI 2+, Doubled 2+ and (if it stays) Guitar: need SOUND lists
+  from Lance, and the VP4 FX1–4 layout of each VP4 preset they use.
+- docs/Board_Cheat_Sheet.pdf predates Doubled Palette 1 and the VP4 bank change
+  (it still says Doubled = VP4 bank C, Guitar = B) and the Pseudo Bass
+  retirement (L-Aux 4 = Doubled, L-Aux 5 unassigned).
 - VP4 PC numbering beyond bank A (assumed banks of 4).
 - Per-port MIDI routing (and its `sendToPort` bit mapping).
 - Pickers with more than 6 palettes.

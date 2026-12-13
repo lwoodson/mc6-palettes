@@ -14,7 +14,7 @@ Global settings (not in the preset files; set on the unit):
 
 | Slot | Name | MIDI recall | Used for |
 |---|---|---|---|
-| 200 | Bass | CC 14 = 64, PC 99 | Pseudo Bass (100% −1 oct) |
+| 200 | Bass | CC 14 = 64, PC 99 | unused (was Pseudo Bass, retired 2026-12-13) |
 | 199 | Depth | CC 14 = 64, PC 98 | Doubled (50% −1 oct) |
 
 ## File format notes
@@ -32,7 +32,7 @@ Global settings (not in the preset files; set on the unit):
 
 In Neon Collector, import each `.PSfx` into its slot (table below). Only slots
 199 and 200 matter to the MC6; the rest are factory or unused. Then set the
-global settings above and test Pseudo Bass and Doubled from the MC6.
+global settings above and test Doubled from the MC6.
 
 ## Slot map (inferred, unconfirmed)
 
